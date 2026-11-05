@@ -65,7 +65,7 @@ body {
 
 /* ---------- Public timer ---------- */
 
-body.public { overflow: hidden; }
+body.public { overflow-x: hidden; }
 
 .stage {
   position: relative;
@@ -168,6 +168,15 @@ body.public { overflow: hidden; }
   font-feature-settings: "tnum" 1;
 }
 
+/* Leave room for the top-5 board in the corner on laptop-sized screens. */
+@media (min-width: 760px) {
+  .num { font-size: clamp(2.75rem, min(9.5vw, 17vh), 11rem); }
+}
+
+@media (min-width: 1100px) {
+  .stage { padding-top: 170px; }
+}
+
 .unit.days .num { color: var(--rose); }
 
 .label {
@@ -197,8 +206,187 @@ body.public { overflow: hidden; }
   color: var(--muted);
 }
 
+.paused {
+  margin: 14px 0 0;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.report-btn {
+  margin-top: clamp(18px, 3vw, 32px);
+  min-height: 44px;
+  padding: 10px 20px;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--rose);
+  background: var(--bg);
+  background: color-mix(in srgb, var(--bg) 75%, transparent);
+  border: 1px solid var(--rose-line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.report-btn:hover { background: var(--rose-soft); }
+
+.report-thanks {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 10px 0 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+/* Top 5, pinned to the top right */
+.board {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+  display: flex;
+  justify-content: flex-end;
+  width: min(300px, calc(100vw - 32px));
+}
+
+.board details {
+  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.06);
+}
+
+.board details[open] { width: 100%; }
+
+.board summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 14px;
+  list-style: none;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.board summary::-webkit-details-marker { display: none; }
+
+.board summary svg { flex: none; color: var(--rose); }
+
+.board-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 14px;
+}
+
+.board-list li {
+  display: grid;
+  grid-template-columns: 1.2em auto 1fr;
+  align-items: baseline;
+  column-gap: 8px;
+  padding: 7px 0;
+  font-size: 0.92rem;
+  border-top: 1px solid var(--line);
+}
+
+.board-list .rank {
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.board-list .dur {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.board-list .range {
+  text-align: right;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.board-list li.is-current .rank,
+.board-list li.is-current .dur,
+.board-list li.is-current .range { color: var(--rose); }
+
+/* A small pulsing dot marks the streak that is still running. */
+.board-list li.is-current .dur::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  vertical-align: 2px;
+  border-radius: 50%;
+  background: var(--rose);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% { opacity: 0.25; }
+}
+
+.board-note {
+  margin: 0;
+  padding: 8px 14px 10px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+}
+
+/* Report dialog */
+dialog.report {
+  width: min(420px, calc(100vw - 32px));
+  padding: 0;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+  text-align: left;
+}
+
+dialog.report::backdrop {
+  background: rgba(20, 10, 14, 0.45);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+
+.report form { padding: 22px; }
+
+.report h2 {
+  margin: 0 0 6px;
+  font-family: var(--serif);
+  font-size: 1.9rem;
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.report p {
+  margin: 0 0 16px;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.report .row { margin-top: 16px; }
+
+.report .fallback {
+  margin: 18px 0 0;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .rose-petals, .sign { animation: none; }
+  .rose-petals, .sign, .board-list li.is-current .dur::after { animation: none; }
 }
 
 /* ---------- Admin ---------- */

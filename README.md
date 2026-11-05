@@ -2,9 +2,18 @@
 
 A tiny static site that shows how long it has been since anyone at school mentioned the Rose of Leary.
 
-- **Public page:** `index.html` shows only the elapsed time. It reloads `data.json` every minute.
+- **Public page:** `index.html` shows the elapsed time, a top 5 of the longest streaks (top right) and a "Report a mention" button. It reloads `data.json` every minute.
 - **Admin page:** `admin.html` lets you log a mention ("It was just mentioned"), backdate one, add notes, undo, and remove entries.
 - **Data:** `data.json` holds the mentions log. The timer counts from the newest entry.
+- **Shared logic:** `assets/common.js` holds the report email address and the summer-holiday rules.
+
+## Summer holidays
+
+July and August don't count. Between 1 July and 1 September (Amsterdam time) the main timer pauses, and those months are left out of every streak in the top 5.
+
+## Reports from colleagues
+
+"Report a mention" opens the colleague's email app with a message to the address in `assets/common.js`. The email contains the time, where they heard it, and a link to the admin page with that time and place already filled in. Check it and press "Log this time".
 
 ## How saving works
 

@@ -36,7 +36,7 @@
         <input id="note" type="text" maxlength="140" placeholder="e.g. Staff meeting, Tuesday briefing">
       </div>
       <button class="btn primary big" id="now-btn" type="button">It was just mentioned</button>
-      <details class="earlier">
+      <details class="earlier" id="earlier">
         <summary>It was mentioned at another time…</summary>
         <div class="row">
           <input type="datetime-local" id="when" aria-label="Date and time of the mention">
@@ -85,8 +85,10 @@
     </section>
   </div>
 
+  <script src="assets/common.js"></script>
   <script>
   (() => {
+    const { inSummer, countedMs, formatShort } = window.RoseOfLeary;
     const FILE = 'data.json';
     const SETTINGS_KEY = 'rose-of-leary:admin';
     const API = 'https://api.github.com';
@@ -94,7 +96,7 @@
     const $ = id => document.getElementById(id);
     const els = {
       notice: $('setup-notice'), elapsed: $('elapsed'), lastDate: $('last-date'),
-      note: $('note'), nowBtn: $('now-btn'), when: $('when'), whenBtn: $('when-btn'), msg: $('msg'),
+      note: $('note'), nowBtn: $('now-btn'), earlier: $('earlier'), when: $('when'), whenBtn: $('when-btn'), msg: $('msg'),
       log: $('log'), count: $('count'),
       details: $('settings-details'), connState: $('conn-state'), repo: $('repo'), repoHint: $('repo-hint'),
       token: $('token'), connectBtn: $('connect-btn'), forgetBtn: $('forget-btn'), settingsMsg: $('settings-msg'),
@@ -114,6 +116,7 @@
     els.token.value = settings.token;
     els.repoHint.textContent = settings.repo || 'this repository';
     resetWhen();
+    prefillFromReport();
 
     els.nowBtn.addEventListener('click', () => logMention(new Date()));
     els.whenBtn.addEventListener('click', () => {
@@ -227,11 +230,12 @@
     // ---------- Data ----------
 
     // The log is the source of truth; the public timer counts from its newest entry.
+    // Any other fields in the file are kept as they are.
     function normalize(raw) {
       const history = Array.isArray(raw.history) ? raw.history.filter(m => m && !Number.isNaN(Date.parse(m.at))) : [];
       if (!history.length && raw.lastMentioned) history.push({ at: raw.lastMentioned });
       history.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
-      return { lastMentioned: history.length ? history[0].at : raw.lastMentioned, history };
+      return { ...raw, lastMentioned: history.length ? history[0].at : raw.lastMentioned, history };
     }
 
     async function logMention(when) {
@@ -351,9 +355,11 @@
         return;
       }
       const last = Date.parse(data.lastMentioned);
-      const elapsed = Math.max(0, Date.now() - last);
+      const now = Date.now();
+      const elapsed = countedMs(last, now);
       els.elapsed.textContent = formatClock(elapsed);
-      els.lastDate.textContent = 'Last mentioned ' + dateFmt.format(new Date(last));
+      els.lastDate.textContent = 'Last mentioned ' + dateFmt.format(new Date(last))
+        + (inSummer(now) ? ' · paused for the summer holidays' : '');
       tick = setTimeout(renderCurrent, 1000 - (elapsed % 1000) + 10);
     }
 
@@ -387,7 +393,7 @@
         if (older) {
           const gap = document.createElement('span');
           gap.className = 'gap';
-          gap.textContent = formatGap(Date.parse(m.at) - Date.parse(older.at)) + ' after the previous one';
+          gap.textContent = formatShort(countedMs(Date.parse(older.at), Date.parse(m.at))) + ' after the previous one';
           li.append(gap);
         }
 
@@ -422,10 +428,25 @@
     }
 
     function resetWhen() {
-      const now = new Date();
-      const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      const local = toLocalInput(new Date());
       els.when.value = local;
       els.when.max = local;
+    }
+
+    // Opened from the link in a colleague's report email: fill in that report's time and place.
+    function prefillFromReport() {
+      const params = new URLSearchParams(location.search);
+      const at = new Date(params.get('at'));
+      if (!params.has('at') || Number.isNaN(at.getTime())) return;
+      els.when.value = toLocalInput(new Date(Math.min(at.getTime(), Date.now())));
+      els.note.value = params.get('note') || 'Reported by a colleague';
+      els.earlier.open = true;
+      say('From a report: check the time and note, then press "Log this time".');
+      window.history.replaceState(null, '', location.pathname);
+    }
+
+    function toLocalInput(date) {
+      return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
     }
 
     function formatClock(ms) {
@@ -434,15 +455,6 @@
       const pad = n => String(n).padStart(2, '0');
       const hms = `${pad(Math.floor((t % 86400) / 3600))}h ${pad(Math.floor((t % 3600) / 60))}m ${pad(t % 60)}s`;
       return d ? `${d}d ${hms}` : hms;
-    }
-
-    function formatGap(ms) {
-      const mins = Math.round(ms / 60000);
-      if (mins < 60) return mins === 1 ? '1 minute' : `${mins} minutes`;
-      const hours = Math.floor(mins / 60);
-      if (hours < 48) return `${hours}h ${mins % 60}m`;
-      const days = Math.floor(hours / 24);
-      return `${days} days ${hours % 24}h`;
     }
   })();
   </script>

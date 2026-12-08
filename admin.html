@@ -20,8 +20,8 @@
     </header>
 
     <div class="notice" id="setup-notice" hidden>
-      One-time setup: connect this page to GitHub so it can update the timer.
-      <a href="#settings">Set it up below</a>.
+      <p style="margin:0 0 12px"><b>One-time setup needed.</b> Before this page can reset the timer, it has to be connected to your GitHub account. This takes about two minutes and only has to be done once per device.</p>
+      <button class="btn primary" id="setup-btn" type="button">Connect to GitHub</button>
     </div>
 
     <section class="card" aria-labelledby="current-title">
@@ -126,6 +126,7 @@
       logMention(when);
     });
     els.connectBtn.addEventListener('click', connect);
+    $('setup-btn').addEventListener('click', () => showSetup());
     els.forgetBtn.addEventListener('click', () => {
       settings = { repo: settings.repo, token: '' };
       saveSettings();
@@ -239,7 +240,11 @@
     }
 
     async function logMention(when) {
-      if (!connected || busy) return;
+      if (busy) return;
+      if (!connected) {
+        say('Not saved: connect this page to GitHub first (see "Connection to GitHub" below).', 'err');
+        return showSetup();
+      }
       const note = els.note.value.trim();
       const entry = { at: when.toISOString() };
       if (note) entry.note = note;
@@ -342,7 +347,8 @@
       els.connState.textContent = connected ? `· connected to ${settings.repo}` : '· not connected';
       if (!connected && !els.details.dataset.touched) els.details.open = true;
       els.details.dataset.touched = '1';
-      [els.nowBtn, els.whenBtn, els.note, els.when].forEach(el => { el.disabled = !connected || busy; });
+      // Before setup the buttons stay pressable and lead to the setup steps instead of doing nothing.
+      [els.nowBtn, els.whenBtn, els.note, els.when].forEach(el => { el.disabled = busy; });
       renderCurrent();
       renderLog();
     }
@@ -409,6 +415,12 @@
         }
         els.log.append(li);
       });
+    }
+
+    function showSetup() {
+      els.details.open = true;
+      els.details.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      els.token.focus({ preventScroll: true });
     }
 
     function say(text, kind, action) { sayIn(els.msg, text, kind, action); }
